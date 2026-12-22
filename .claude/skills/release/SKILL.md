@@ -14,10 +14,19 @@ description: >
 ## Propósito
 
 Automatizar o que hoje seria feito à mão depois de `mise run release`: analisar as mudanças,
-decidir a versão, rodar o bump e abrir o PR. Ver `DECISIONS.md` (issue da automação de release) e
-`CLAUDE.md` (seção "Release") para o desenho completo do pipeline — esta skill cobre só a metade
-local (até o PR); o merge do PR é o que dispara `.github/workflows/auto-tag.yml`, que cria a tag e
-aciona `release.yml` sozinho.
+decidir a versão, rodar o bump e abrir o PR. Os passos cobrem só a metade local (até o PR); o
+restante do pipeline está em "Pipeline completo", abaixo, e o histórico das decisões em
+`DECISIONS.md` (issue da automação de release).
+
+## Pipeline completo
+
+A versão do projeto vive só em `package.json` (`tauri.conf.json` lê de lá). O bump nunca commita direto na `main`:
+
+1. Na `main` atualizada, rode a skill `/release` — analisa os merges desde a última tag, sugere a versão, roda o gate local (lint/typecheck/test), executa o bump (`mise run release`) e abre o PR.
+2. Revisar o diff, merge.
+3. Pronto — `.github/workflows/auto-tag.yml` detecta o merge (branch `chore/release-v*`), cria a tag `vX.Y.Z` e dispara `.github/workflows/release.yml` (build + publicação do `.dmg` assinado ad-hoc + checksum na página de releases) sozinho, via `workflow_dispatch`. Nenhum comando manual depois do merge.
+
+Fallback se a automação do passo 3 falhar: `mise run tag` na `main` atualizada cria e envia a tag manualmente, disparando `release.yml` do jeito de sempre (`push: tags`).
 
 ## Passos
 
